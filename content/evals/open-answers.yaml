@@ -1,0 +1,92 @@
+# Evaluation set for the coach's open-answer scoring (careerpilot coach-eval).
+# Original content, CC BY 4.0, CareerPilot AI contributors. Not a real company's question.
+# Each case: a strong answer, a weak (vague or partly wrong) answer and an off-topic answer.
+# A case passes when strong > weak >= off-topic, strong >= 60 and off-topic <= 30.
+
+- id: k8s-crashloop
+  agent: devops
+  question: A pod is in CrashLoopBackOff right after a deployment. How do you investigate and fix it?
+  reference: kubectl describe pod (events), kubectl logs --previous, check probes, image, config and secrets, resource limits (OOMKilled), roll back if needed.
+  strong: >-
+    First I run kubectl describe pod to read the events and the last state: an OOMKilled reason points to the
+    memory limit, a failed liveness probe points to the probe settings. Then kubectl logs --previous shows why
+    the last container exited, for example a missing environment variable or secret. I compare the new
+    manifest with the previous revision. If users are affected I run kubectl rollout undo first, then fix the
+    config, the probe timing or the resource limits and redeploy.
+  weak: I would restart the pod and maybe delete it so Kubernetes creates a new one.
+  off_topic: >-
+    My favourite holiday was in the mountains last summer. We walked every morning, ate local cheese and
+    watched the sunset from the terrace of a small hotel near the lake.
+
+- id: terraform-state
+  agent: devops
+  question: Your team shares one Terraform configuration. How do you manage the state safely?
+  reference: remote backend (S3, GCS, Azure Blob), locking, encryption, versioning, least-privilege access, no state in Git, separate states per environment.
+  strong: >-
+    The state goes to a remote backend such as an S3 bucket with versioning and encryption, with locking so two
+    applies cannot run at once. It is never committed to Git because it can contain secrets. Each environment
+    has its own state, access is limited to the CI role and a few admins, and changes go through plan in a pull
+    request before apply runs from the pipeline.
+  weak: We keep the state file in the Git repository so everybody has the latest version.
+  off_topic: >-
+    To bake bread you mix flour, water, salt and yeast, knead the dough for ten minutes, let it rise for two
+    hours and bake it in a very hot oven until the crust is golden.
+
+- id: cloud-high-availability
+  agent: cloud
+  question: How would you make a web application highly available in one cloud region?
+  reference: several availability zones, load balancer with health checks, auto scaling, managed database with standby or replicas, stateless app, backups, monitoring.
+  strong: >-
+    I would run stateless instances in at least two availability zones behind a load balancer with health
+    checks, in an auto scaling group so failed instances are replaced. Sessions go to a shared cache instead of
+    local memory. The database is a managed service with a synchronous standby in another zone and automated
+    backups. Monitoring and alerts on error rate and latency tell us when a zone degrades.
+  weak: I would use a bigger server with more CPU and memory so it does not crash.
+  off_topic: >-
+    Football is played by two teams of eleven players. The goal is to score more goals than the other team
+    within ninety minutes, and the referee can give yellow and red cards.
+
+- id: design-url-shortener
+  agent: system-design
+  question: Design a URL shortener for a small company, about 100 requests per second.
+  reference: API create/redirect, short code generation (base62 counter or hash with collision check), key-value or relational storage with index, cache for hot links, 301/302 redirect, analytics async, rate limiting.
+  strong: >-
+    Two endpoints: one creates a short code, one redirects. Codes come from a base62 encoded counter, so there
+    are no collisions, and are stored in PostgreSQL with a unique index on the code. Redirects read through a
+    Redis cache because a few links get most of the traffic, then return a 302 so clicks can be counted. Click
+    events go to a queue and are aggregated asynchronously. At 100 requests per second one database and two
+    stateless app instances are enough; I would add rate limiting against abuse.
+  weak: I would store the links in a database and generate a random code.
+  off_topic: >-
+    The cat slept on the sofa all afternoon while the rain fell outside. In the evening it asked for dinner and
+    then went back to sleep near the warm radiator.
+
+- id: rag-hallucination
+  agent: ai-engineering
+  question: Your RAG chatbot sometimes invents answers. How do you reduce hallucinations?
+  reference: better retrieval (chunking, hybrid search, reranking), grounding instructions, cite sources, refuse when context is missing, evaluation set, lower temperature, monitor.
+  strong: >-
+    First I measure it with an evaluation set of questions and expected sources. Then I improve retrieval:
+    better chunking, hybrid keyword and vector search and a reranker, so the right passage is in the context.
+    The prompt tells the model to answer only from the passages, to cite them and to say it does not know when
+    they do not contain the answer. I lower the temperature, validate that citations point to real passages
+    and monitor answers flagged by users.
+  weak: Use a bigger model, bigger models do not hallucinate.
+  off_topic: >-
+    The train left the station at nine and crossed fields of sunflowers. Passengers read newspapers, drank
+    coffee and looked at the villages passing by the window.
+
+- id: behavioural-conflict
+  agent: hr
+  question: Tell me about a time you disagreed with a colleague on a technical decision.
+  reference: STAR structure, respectful discussion, data or prototype to decide, outcome, what was learned.
+  strong: >-
+    In my last project a colleague wanted to move our monitoring to a new tool during a release week, and I
+    thought it was too risky. I asked for a short meeting, explained the risk and proposed a test on one
+    service first. We agreed to compare both tools on that service for two weeks with clear criteria. The data
+    showed his tool was better, so we migrated after the release. I learned to turn disagreements into small
+    experiments instead of opinions.
+  weak: I do not really have conflicts, I usually agree with everybody in my team.
+  off_topic: >-
+    Tomatoes grow best in full sun with regular watering. Plant them in spring after the last frost and tie
+    the stems to a stake when they get taller.

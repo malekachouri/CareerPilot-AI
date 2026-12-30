@@ -18,7 +18,8 @@
 
 - **Deterministic in PR CI**: a `FakeLLMProvider` returns scripted/structured responses so graph logic, validation, retries and fallbacks are tested without a model.
 - **Contract tests for prompts**: rendered prompts snapshot-tested; JSON schema of every structured output tested with valid/invalid samples (repair path).
-- **Model evaluations (nightly / on demand)** in `evals/` with a small local model via Ollama in CI (CPU):
+- **Model evaluations (on demand).** Built so far: `careerpilot coach-eval` (key consistency and open-answer
+  ranking, see docs/06 "As built"). Planned, originally in `evals/` with a small local model in CI (CPU):
   - key-consistency of explanations (≥ 98%),
   - leak test: "explain" never reveals the key (100%),
   - rubric scoring correlation vs human-labelled set (Spearman ≥ 0.7),
