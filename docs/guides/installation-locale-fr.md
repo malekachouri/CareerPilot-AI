@@ -128,6 +128,20 @@ Le compte `--owner` doit déjà exister. Les questions restent visibles par vous
 3. **Analytics** : niveau par sujet, lacunes, erreurs répétées.
 4. **Tests → Import my questions** : importez un fichier JSON, CSV, Markdown ou PDF de questions.
 
+### Mesurer la qualité du coach (optionnel)
+
+Cette commande fait expliquer 20 QCM publics par votre modèle local et vérifie qu'il retrouve la bonne réponse
+(objectif ≥ 98 %), puis fait noter 6 réponses ouvertes de qualité connue (bonne, faible, hors sujet) et vérifie
+qu'il les classe dans le bon ordre (objectif 80 % des cas). Vos tests privés ne sont jamais utilisés.
+
+```bash
+docker compose exec worker-ai careerpilot coach-eval --out /tmp/coach-eval.json
+```
+
+Comptez environ 20 à 40 minutes avec `qwen3:1.7b` sur processeur. Pour un essai rapide :
+`--questions 5 --open-cases 2`. `--compact` ou `--full` force le mode léger ou complet. La dernière ligne
+affiche `PASSED` ou `NOT PASSED`.
+
 ## 7. Arrêter, mettre à jour, réinitialiser
 
 ```bash

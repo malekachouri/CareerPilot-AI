@@ -120,6 +120,51 @@ async def _kb_reindex() -> int:
     return 0
 
 
+async def _coach_eval(key_limit: int, open_limit: int, out: str | None, compact: bool | None) -> int:
+    import json
+    from pathlib import Path
+
+    import careerpilot.models  # noqa: F401
+    from careerpilot.core.llm import LLMUnavailableError, get_llm
+    from careerpilot.modules.coach import evals
+    from careerpilot.modules.content.seed import content_root
+
+    def progress(msg: str) -> None:
+        print(msg, file=sys.stderr, flush=True)
+
+    async with SessionFactory() as db:
+        try:
+            report = await evals.run(
+                db,
+                get_llm(),
+                key_limit=key_limit,
+                open_limit=open_limit,
+                cases_path=content_root() / "evals" / "open-answers.yaml",
+                compact=compact,
+                progress=progress,
+            )
+        except LLMUnavailableError as exc:
+            print(f"Error: the model is not available: {exc}", file=sys.stderr)
+            return 2
+    text = json.dumps(report, indent=2, ensure_ascii=False)
+    if out:
+        await asyncio.to_thread(Path(out).write_text, text, encoding="utf-8")
+    print(text)
+    k, o = report.get("key_consistency"), report.get("open_answers")
+    if k:
+        print(
+            f"Key consistency: {k['agreed']}/{k['questions']} = {k['rate']:.0%} (target {k['target']:.0%})",
+            file=sys.stderr,
+        )
+    if o:
+        print(
+            f"Open answers ranked correctly: {o['passed_cases']}/{o['cases']} (target {o['target']:.0%})",
+            file=sys.stderr,
+        )
+    print("PASSED" if report["passed"] else "NOT PASSED", file=sys.stderr)
+    return 0 if report["passed"] else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="careerpilot")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -135,6 +180,15 @@ def main(argv: list[str] | None = None) -> int:
         default=os.environ.get("PRIVATE_CONTENT_DIR") or "",
         help="folder with the capture YAML files (default: $PRIVATE_CONTENT_DIR)",
     )
+    e = sub.add_parser("coach-eval", help="measure the coach's quality with the configured local model")
+    e.add_argument("--questions", type=int, default=20, help="keyed questions to explain (0 = skip)")
+    e.add_argument("--open-cases", type=int, default=6, help="open-answer cases to score (0 = skip)")
+    e.add_argument("--out", help="also write the JSON report to this file")
+    mode = e.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--compact", dest="compact", action="store_true", default=None, help="force compact mode"
+    )
+    mode.add_argument("--full", dest="compact", action="store_false", help="force full mode")
     args = parser.parse_args(argv)
 
     async def run(coro: object) -> int:
@@ -147,6 +201,8 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(run(_seed()))
     if args.command == "kb-reindex":
         return asyncio.run(run(_kb_reindex()))
+    if args.command == "coach-eval":
+        return asyncio.run(run(_coach_eval(args.questions, args.open_cases, args.out, args.compact)))
     if args.command == "import-captures":
         if not args.path:
             parser.error("--path is required (or set PRIVATE_CONTENT_DIR)")
